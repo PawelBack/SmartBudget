@@ -37,4 +37,46 @@ public class TransactionsController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(transaction);
     }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> DeleteTransaction(int id)
+    {
+        var transaction = await _context.Transactions.FindAsync(id);
+        if (transaction == null)
+        {
+            return NotFound();
+        } 
+
+        _context.Transactions.Remove(transaction);
+        await _context.SaveChangesAsync();
+        return Ok();
+
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<Transaction>> UpdateTransaction(int id, Transaction updatedTransaction)
+    {
+        var transaction = await _context.Transactions.FindAsync(id);
+
+        if (updatedTransaction.Amount <= 0)
+        {
+            return BadRequest("Amount can't be less than 0");
+        }
+
+        if (!await _context.Categories.AnyAsync(c => c.Id == updatedTransaction.CategoryId))
+        {
+            return BadRequest("Category not found");
+        } else if (transaction == null)
+        {
+            return NotFound();
+        }
+        transaction.Amount = updatedTransaction.Amount;
+        transaction.CategoryId = updatedTransaction.CategoryId;
+        transaction.Currency = updatedTransaction.Currency;
+        transaction.Date = updatedTransaction.Date;
+        transaction.Note = updatedTransaction.Note;
+
+        await _context.SaveChangesAsync();
+        return Ok(transaction);
+    }
 }

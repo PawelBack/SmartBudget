@@ -35,4 +35,39 @@ namespace SmartBudget.Api.Controllers;
 
         return Ok(category);
     }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> DeleteCategory(int id)
+    {
+        var category = await _context.Categories.FindAsync(id);
+        if (category == null)
+        {
+            return NotFound();
+        } else if (await _context.Transactions.AnyAsync(t => t.CategoryId == id))
+        {
+            return BadRequest("Can't delete category with existing transactions");
+        }
+
+        _context.Categories.Remove(category);
+        await _context.SaveChangesAsync();
+        return Ok();
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<Category>> UpdateCategory(int id, Category updatedCategory)
+    {
+        var category = await _context.Categories.FindAsync(id);
+        if (category == null)
+        {
+            return NotFound();
+        } else if (string.IsNullOrWhiteSpace(updatedCategory.Name))
+        {
+            return BadRequest("Category need name");
+        }  
+
+        category.Name = updatedCategory.Name;
+        category.Type = updatedCategory.Type;
+        await _context.SaveChangesAsync();
+        return Ok(category);
+    }
  }
