@@ -6,7 +6,7 @@ using SmartBudget.Api.Models;
 namespace SmartBudget.Api.Controllers;
 
 [ApiController]
- [Route("api/[controller]")] 
+[Route("api/[controller]")] 
  public class CategoriesController : ControllerBase
 {
     private readonly AppDbContext _context;
