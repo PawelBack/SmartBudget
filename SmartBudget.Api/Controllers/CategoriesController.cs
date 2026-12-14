@@ -13,6 +13,7 @@ namespace SmartBudget.Api.Controllers;
 [Authorize]
  public class CategoriesController : ControllerBase
 {
+    // Get ID of currently authenticated user from JWT claims
     private int GetCurrentUserId()
     {
         int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -25,6 +26,7 @@ namespace SmartBudget.Api.Controllers;
         _context = context;
     }
 
+    // Get all categories for current user, optionally include archived
     [HttpGet]
     public async Task<ActionResult<List<Category>>> GetCategory([FromQuery] bool includeArchived = false)
     {
@@ -40,6 +42,7 @@ namespace SmartBudget.Api.Controllers;
         return Ok(categories);
     }
 
+    // Create a new category for current user
     [HttpPost]
     public async Task<ActionResult<Category>> CreateCategory(Category category)
     {
@@ -61,6 +64,7 @@ namespace SmartBudget.Api.Controllers;
         return Ok(category);
     }
 
+    // Soft-delete: block if category has transactions, otherwise remove
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteCategory(int id)
     {
@@ -80,6 +84,7 @@ namespace SmartBudget.Api.Controllers;
         return Ok();
     }
 
+    // Update category fields; block type change if transactions exist
     [HttpPut("{id}")]
     public async Task<ActionResult<Category>> UpdateCategory(int id, Category updatedCategory)
     {
@@ -104,6 +109,7 @@ namespace SmartBudget.Api.Controllers;
         return Ok(category);
     }
 
+    // Toggle archived state of a category
     [HttpPatch("{id}/archive")]
     public async Task<ActionResult<Category>> ToggleArchive(int id)
     {

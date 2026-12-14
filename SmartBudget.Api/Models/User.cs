@@ -1,5 +1,6 @@
 namespace SmartBudget.Api.Models;
 
+// App user account
 public class User
 {
     public int Id {get; set;}

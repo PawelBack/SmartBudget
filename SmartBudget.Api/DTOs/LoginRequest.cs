@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace SmartBudget.Api.DTOs;
 
+// Request to log in an existing user
 public class LoginRequest
 {
     [Required]

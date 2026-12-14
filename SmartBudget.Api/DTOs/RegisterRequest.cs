@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace SmartBudget.Api.DTOs;
 
 
+// Request to register a new user account
 public class RegisterRequest
 {
     [Required]

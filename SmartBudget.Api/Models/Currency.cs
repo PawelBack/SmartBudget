@@ -1,5 +1,6 @@
 namespace SmartBudget.Api.Models;
 
+// Supported currencies
 public enum Currency
 {
     USD = 1,

@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace SmartBudget.Api.DTOs;
 
+// Response returned after successful login or registration
 public class AuthResponse
 {
     public int UserId {get; set;}

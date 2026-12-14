@@ -12,6 +12,7 @@ namespace SmartBudget.Api.Transactions;
 [Authorize]
 public class TransactionsController : ControllerBase
 {
+    // Get ID of currently authenticated user from JWT claims
     private int GetCurrentUserId()
     {
         int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -24,6 +25,7 @@ public class TransactionsController : ControllerBase
         _context = context;
     }
 
+    // Get all transactions for current user with category included
     [HttpGet]
     public async Task<ActionResult<List<Transaction>>> GetTransaction()
     {
@@ -33,6 +35,7 @@ public class TransactionsController : ControllerBase
         return Ok(transactions);
     }
 
+    // Create a new transaction for current user
     [HttpPost]
     public async Task<ActionResult<Transaction>> CreateTransaction(Transaction transaction)
     {
@@ -54,6 +57,7 @@ public class TransactionsController : ControllerBase
         return Ok(transaction);
     }
 
+    // Delete a transaction owned by current user
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteTransaction(int id)
     {
@@ -72,6 +76,7 @@ public class TransactionsController : ControllerBase
 
     }
 
+    // Update transaction fields owned by current user
     [HttpPut("{id}")]
     public async Task<ActionResult<Transaction>> UpdateTransaction(int id, Transaction updatedTransaction)
     {

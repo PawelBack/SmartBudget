@@ -1,5 +1,6 @@
 namespace SmartBudget.Api.Models;
 
+// Budget category (income or expense)
 public class Category
 {
     public int UserId {get; set;}

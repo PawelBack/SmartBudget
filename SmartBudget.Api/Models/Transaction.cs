@@ -1,5 +1,6 @@
 namespace SmartBudget.Api.Models;
 
+// Financial transaction record
 public class Transaction
 {
     public int UserId {get; set;}
@@ -10,7 +11,7 @@ public class Transaction
     public DateTime Date {get; set;} = DateTime.UtcNow;
     public string? Note {get; set;}
     
- 
+  
     public int CategoryId {get; set;}
-    public Category? Category {get; set;} // Novigation property for EF Core
+    public Category? Category {get; set;} // EF navigation property
 }

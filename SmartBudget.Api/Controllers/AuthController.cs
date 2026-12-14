@@ -41,20 +41,22 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
     {
+        // Normalize email and check if it already exists
         var email = request.Email.Trim().ToLower();
         if(await _context.Users.AnyAsync(u => u.Email == email))
         {
             return BadRequest("Email already in use");
         }
 
+        // Hash password and create user
         var user = new User {Email = email};
         user.PasswordHash = new PasswordHasher<User>().HashPassword(user, request.Password);
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
+        // Seed default categories for new user
         _context.Categories.AddRange(new Category{UserId = user.Id, Name = "Salary", Type = TransactionType.Income, Color = "#008000"}, new Category {UserId = user.Id, Name = "Food", Type = TransactionType.Expence, Color = "#FF7F50"}, new Category {UserId = user.Id, Name = "Transport", Type = TransactionType.Expence, Color = "#2F4F4F"});
         await _context.SaveChangesAsync();
 
@@ -64,15 +66,16 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
-
-public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
+    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
     {
+        // Find user by email
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email.Trim().ToLower());
         if (user == null)
         {
             return Unauthorized("Invalid email or password");
         }
 
+        // Verify password hash
         var result = new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if(result == PasswordVerificationResult.Failed)
         {
