@@ -1,0 +1,84 @@
+using Microsoft.AspNetCore.Mvc;
+using SmartBudget.Api.Data;
+using SmartBudget.Api.Models;
+using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+using System.Text;
+using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using SmartBudget.Api.DTOs;
+
+namespace SmartBudget.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class AuthController : ControllerBase
+{
+    private readonly AppDbContext _context;
+    private readonly IConfiguration _configuration;
+    public AuthController(AppDbContext context, IConfiguration configuration)
+    {
+        _context = context;
+        _configuration = configuration;
+    }
+
+    private string GenerateJwtToken(User user)
+    {
+        // Read server secret key for encryption
+        var jwtKey = _configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt key is missing");
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
+
+        // Create digital signature with key and HmacSha256
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        // Add user data (ID and email) to token claims
+        var claims = new[] {new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Email, user.Email)};
+        // Build token: issuer, audience, claims, expiry (7 days), signature
+        var token = new JwtSecurityToken(issuer: _configuration["Jwt:Issuer"], audience: _configuration["Jwt:Audience"], claims: claims, expires: DateTime.UtcNow.AddDays(7), signingCredentials: creds);
+        // Convert token object to string and return
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    [HttpPost("register")]
+
+    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
+    {
+        var email = request.Email.Trim().ToLower();
+        if(await _context.Users.AnyAsync(u => u.Email == email))
+        {
+            return BadRequest("Email already in use");
+        }
+
+        var user = new User {Email = email};
+        user.PasswordHash = new PasswordHasher<User>().HashPassword(user, request.Password);
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+
+        _context.Categories.AddRange(new Category{Name = "Salary", Type = TransactionType.Income}, new Category {Name = "Food", Type = TransactionType.Expence}, new Category {Name = "Transport", Type = TransactionType.Expence});
+        await _context.SaveChangesAsync();
+
+        var token = GenerateJwtToken(user);
+
+        return Ok(new AuthResponse {UserId = user.Id, Email = user.Email, Token = token});
+    }
+
+    [HttpPost("login")]
+
+public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email.Trim().ToLower());
+        if (user == null)
+        {
+            return Unauthorized("Invalid email or password");
+        }
+
+        var result = new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password);
+        if(result == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized("Invalid email or password");
+        }
+
+        var token = GenerateJwtToken(user);
+        return Ok(new AuthResponse {UserId = user.Id, Email = user.Email, Token = token});
+    }
+}
