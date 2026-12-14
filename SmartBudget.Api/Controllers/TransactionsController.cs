@@ -2,13 +2,22 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmartBudget.Api.Data;
 using SmartBudget.Api.Models;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace SmartBudget.Api.Transactions;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class TransactionsController : ControllerBase
 {
+    private int GetCurrentUserId()
+    {
+        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return userId;
+    }
+
     private readonly AppDbContext _context;
     public TransactionsController(AppDbContext context)
     {
@@ -18,21 +27,28 @@ public class TransactionsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<Transaction>>> GetTransaction()
     {
-        var transactions = await _context.Transactions.Include(t => t.Category).ToListAsync();
+        var userId = GetCurrentUserId();
+        
+        var transactions = await _context.Transactions.Where(t => t.UserId == userId).Include(t => t.Category).ToListAsync();
         return Ok(transactions);
     }
 
     [HttpPost]
     public async Task<ActionResult<Transaction>> CreateTransaction(Transaction transaction)
     {
+        int userId = GetCurrentUserId();
+
         if(transaction.Amount <= 0)
         {
             return BadRequest("Amount must be greater than 0");
-        } else if (await _context.Categories.AnyAsync(c => c.Id == transaction.CategoryId))
+        }
+        
+        if (!await _context.Categories.AnyAsync(c => c.Id == transaction.CategoryId && c.UserId == userId && !c.IsArchived))
         {
-            return BadRequest("Category not found");
+            return BadRequest("Category not found or archived");
         }
 
+        transaction.UserId = userId;
         _context.Transactions.Add(transaction);
         await _context.SaveChangesAsync();
         return Ok(transaction);
@@ -41,7 +57,10 @@ public class TransactionsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteTransaction(int id)
     {
-        var transaction = await _context.Transactions.FindAsync(id);
+                var userId = GetCurrentUserId();
+        
+        var transaction = await _context.Transactions.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
+        
         if (transaction == null)
         {
             return NotFound();
@@ -56,20 +75,23 @@ public class TransactionsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<Transaction>> UpdateTransaction(int id, Transaction updatedTransaction)
     {
-        var transaction = await _context.Transactions.FindAsync(id);
+        var userId = GetCurrentUserId();
 
+        var transaction = await _context.Transactions.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
+        if (transaction == null)
+        {
+            return NotFound();
+        } else 
         if (updatedTransaction.Amount <= 0)
         {
             return BadRequest("Amount can't be less than 0");
         }
 
-        if (!await _context.Categories.AnyAsync(c => c.Id == updatedTransaction.CategoryId))
+        if (!await _context.Categories.AnyAsync(c => c.Id == updatedTransaction.CategoryId && c.UserId == userId && !c.IsArchived))
         {
-            return BadRequest("Category not found");
-        } else if (transaction == null)
-        {
-            return NotFound();
-        }
+            return BadRequest("Category not found or archived");
+        } 
+        
         transaction.Amount = updatedTransaction.Amount;
         transaction.CategoryId = updatedTransaction.CategoryId;
         transaction.Currency = updatedTransaction.Currency;

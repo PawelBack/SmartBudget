@@ -2,13 +2,23 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmartBudget.Api.Data;
 using SmartBudget.Api.Models;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace SmartBudget.Api.Controllers;
 
+
 [ApiController]
 [Route("api/[controller]")] 
+[Authorize]
  public class CategoriesController : ControllerBase
 {
+    private int GetCurrentUserId()
+    {
+        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return userId;
+    }
+
     private readonly AppDbContext _context;
     public CategoriesController(AppDbContext context)
     {
@@ -16,9 +26,17 @@ namespace SmartBudget.Api.Controllers;
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<Category>>> GetCategory()
+    public async Task<ActionResult<List<Category>>> GetCategory([FromQuery] bool includeArchived = false)
     {
-        var categories = await _context.Categories.ToListAsync();
+        var userId = GetCurrentUserId();
+
+        var query = _context.Categories.Where(c => c.UserId == userId);
+        if (!includeArchived)
+        {
+            query = query.Where(c => !c.IsArchived);
+        }
+
+        var categories = await query.ToListAsync();
         return Ok(categories);
     }
 
@@ -30,6 +48,13 @@ namespace SmartBudget.Api.Controllers;
             return BadRequest("Category name can't be empty");
         }
 
+        if (string.IsNullOrWhiteSpace(category.Color) || !category.Color.StartsWith("#") || category.Color.Length != 7)
+        {
+            return BadRequest("Invalid color format");
+        }
+        
+        category.UserId = GetCurrentUserId();
+        category.IsArchived = false;
         _context.Categories.Add(category);
         await _context.SaveChangesAsync();
 
@@ -39,7 +64,9 @@ namespace SmartBudget.Api.Controllers;
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteCategory(int id)
     {
-        var category = await _context.Categories.FindAsync(id);
+        var userId = GetCurrentUserId();
+
+        var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
         if (category == null)
         {
             return NotFound();
@@ -56,17 +83,37 @@ namespace SmartBudget.Api.Controllers;
     [HttpPut("{id}")]
     public async Task<ActionResult<Category>> UpdateCategory(int id, Category updatedCategory)
     {
-        var category = await _context.Categories.FindAsync(id);
+        var userId = GetCurrentUserId();
+
+        var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
         if (category == null)
         {
             return NotFound();
-        } else if (string.IsNullOrWhiteSpace(updatedCategory.Name))
+        } else if (string.IsNullOrWhiteSpace(updatedCategory.Name) || !updatedCategory.Color.StartsWith("#") || updatedCategory.Color.Length != 7)
         {
-            return BadRequest("Category need name");
-        }  
+            return BadRequest("Category can't update");
+        } else if (updatedCategory.Type != category.Type && await _context.Transactions.AnyAsync(t => t.CategoryId == id))
+        {
+            return BadRequest("Cannot change type of category with existing transactions");
+        }
 
         category.Name = updatedCategory.Name;
+        category.Color = updatedCategory.Color;
         category.Type = updatedCategory.Type;
+        await _context.SaveChangesAsync();
+        return Ok(category);
+    }
+
+    [HttpPatch("{id}/archive")]
+    public async Task<ActionResult<Category>> ToggleArchive(int id)
+    {
+        var userId = GetCurrentUserId();
+        var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+        if (category == null)
+        {
+            return NotFound();
+        }
+        category.IsArchived = !category.IsArchived;
         await _context.SaveChangesAsync();
         return Ok(category);
     }

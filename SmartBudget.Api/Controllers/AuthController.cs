@@ -8,6 +8,7 @@ using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SmartBudget.Api.DTOs;
+using System.Drawing;
 
 namespace SmartBudget.Api.Controllers;
 
@@ -54,7 +55,7 @@ public class AuthController : ControllerBase
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        _context.Categories.AddRange(new Category{Name = "Salary", Type = TransactionType.Income}, new Category {Name = "Food", Type = TransactionType.Expence}, new Category {Name = "Transport", Type = TransactionType.Expence});
+        _context.Categories.AddRange(new Category{UserId = user.Id, Name = "Salary", Type = TransactionType.Income, Color = "#008000"}, new Category {UserId = user.Id, Name = "Food", Type = TransactionType.Expence, Color = "#FF7F50"}, new Category {UserId = user.Id, Name = "Transport", Type = TransactionType.Expence, Color = "#2F4F4F"});
         await _context.SaveChangesAsync();
 
         var token = GenerateJwtToken(user);
