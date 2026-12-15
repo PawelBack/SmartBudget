@@ -4,6 +4,8 @@ using SmartBudget.Api.Data;
 using SmartBudget.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using SmartBudget.Api.DTOs;
+using SmartBudget.Api.Constants;
 
 namespace SmartBudget.Api.Transactions;
 
@@ -43,12 +45,12 @@ public class TransactionsController : ControllerBase
 
         if(transaction.Amount <= 0)
         {
-            return BadRequest("Amount must be greater than 0");
+            return BadRequest(new ApiErrorResponce{Code = ErrorCodes.TransactionInvalidAmount, Message = "Amount must be greater than 0"});
         }
         
         if (!await _context.Categories.AnyAsync(c => c.Id == transaction.CategoryId && c.UserId == userId && !c.IsArchived))
         {
-            return BadRequest("Category not found or archived");
+            return BadRequest(new ApiErrorResponce{Code = ErrorCodes.TransactionNotFound, Message = "Category not found or archived"});
         }
 
         transaction.UserId = userId;
@@ -67,7 +69,7 @@ public class TransactionsController : ControllerBase
         
         if (transaction == null)
         {
-            return NotFound();
+            return NotFound(new ApiErrorResponce{Code = ErrorCodes.TransactionNotFound, Message = "Transaction not found"});
         } 
 
         _context.Transactions.Remove(transaction);
@@ -85,16 +87,16 @@ public class TransactionsController : ControllerBase
         var transaction = await _context.Transactions.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
         if (transaction == null)
         {
-            return NotFound();
+            return NotFound(new ApiErrorResponce{Code = ErrorCodes.TransactionNotFound, Message = "Transaction not found"});
         } else 
         if (updatedTransaction.Amount <= 0)
         {
-            return BadRequest("Amount can't be less than 0");
+            return BadRequest(new ApiErrorResponce{Code = ErrorCodes.TransactionInvalidAmount, Message ="Amount can't be less than 0"});
         }
 
         if (!await _context.Categories.AnyAsync(c => c.Id == updatedTransaction.CategoryId && c.UserId == userId && !c.IsArchived))
         {
-            return BadRequest("Category not found or archived");
+            return BadRequest(new ApiErrorResponce{Code = ErrorCodes.TransactionNotFound, Message = "Category not found or archived"});
         } 
         
         transaction.Amount = updatedTransaction.Amount;

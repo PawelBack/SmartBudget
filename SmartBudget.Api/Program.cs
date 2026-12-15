@@ -35,8 +35,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-
 var app = builder.Build();
+
+var supportedCultures = new[] {"en", "pl", "ru"};
+    app.UseRequestLocalization(options => options
+    .SetDefaultCulture("en")
+    .AddSupportedCultures(supportedCultures)
+    .AddSupportedUICultures(supportedCultures));
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

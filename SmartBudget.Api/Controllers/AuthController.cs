@@ -10,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using SmartBudget.Api.DTOs;
 using System.Drawing;
 using Microsoft.AspNetCore.Diagnostics;
+using SmartBudget.Api.Constants;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 
 namespace SmartBudget.Api.Controllers;
 
@@ -51,7 +53,8 @@ public class AuthController : ControllerBase
         if(await _context.Users.AnyAsync(u => u.Email == email))
         {
             _logger.LogWarning("Registration failed: email {Email} is already in use", email);
-            return BadRequest("Email already in use");
+            return BadRequest(new ApiErrorResponce{Code = ErrorCodes.AuthEmailInUse, Message = "Email already in use" });
+
         }
 
         // Hash password and create user
@@ -79,7 +82,7 @@ public class AuthController : ControllerBase
         if (user == null)
         {
             _logger.LogWarning("Login failed for email {Email}: invalid credentials", request.Email.Trim().ToLower());
-            return Unauthorized("Invalid email or password");
+            return Unauthorized(new ApiErrorResponce{Code = ErrorCodes.AuthInvalidCredentials ,Message = "Invalid email or password"});
         }
 
         // Verify password hash
@@ -87,7 +90,7 @@ public class AuthController : ControllerBase
         if(result == PasswordVerificationResult.Failed)
         {
             _logger.LogWarning("Login failed for email {Email}: invalid credentials", request.Email.Trim().ToLower());
-            return Unauthorized("Invalid email or password");
+            return Unauthorized(new ApiErrorResponce{Code = ErrorCodes.AuthInvalidCredentials, Message = "Invalid email or password"});
         }
 
         var token = GenerateJwtToken(user);
