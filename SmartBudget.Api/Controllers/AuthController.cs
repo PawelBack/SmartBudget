@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SmartBudget.Api.DTOs;
 using System.Drawing;
+using Microsoft.AspNetCore.Diagnostics;
 
 namespace SmartBudget.Api.Controllers;
 
@@ -18,10 +19,12 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
-    public AuthController(AppDbContext context, IConfiguration configuration)
+    private readonly ILogger<AuthController> _logger;
+    public AuthController(AppDbContext context, IConfiguration configuration, ILogger<AuthController> logger)
     {
         _context = context;
         _configuration = configuration;
+        _logger = logger;
     }
 
     private string GenerateJwtToken(User user)
@@ -47,6 +50,7 @@ public class AuthController : ControllerBase
         var email = request.Email.Trim().ToLower();
         if(await _context.Users.AnyAsync(u => u.Email == email))
         {
+            _logger.LogWarning("Registration failed: email {Email} is already in use", email);
             return BadRequest("Email already in use");
         }
 
@@ -62,6 +66,8 @@ public class AuthController : ControllerBase
 
         var token = GenerateJwtToken(user);
 
+        _logger.LogInformation("User {UserId} ({Email}) registered successfully, Token issued: ***", user.Id, user.Email);
+
         return Ok(new AuthResponse {UserId = user.Id, Email = user.Email, Token = token});
     }
 
@@ -72,6 +78,7 @@ public class AuthController : ControllerBase
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email.Trim().ToLower());
         if (user == null)
         {
+            _logger.LogWarning("Login failed for email {Email}: invalid credentials", request.Email.Trim().ToLower());
             return Unauthorized("Invalid email or password");
         }
 
@@ -79,10 +86,14 @@ public class AuthController : ControllerBase
         var result = new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if(result == PasswordVerificationResult.Failed)
         {
+            _logger.LogWarning("Login failed for email {Email}: invalid credentials", request.Email.Trim().ToLower());
             return Unauthorized("Invalid email or password");
         }
 
         var token = GenerateJwtToken(user);
+
+        _logger.LogInformation("User {UserId} ({Email}) logged in successfully. Token issued: ***", user.Id, user.Email);
+
         return Ok(new AuthResponse {UserId = user.Id, Email = user.Email, Token = token});
     }
 }
