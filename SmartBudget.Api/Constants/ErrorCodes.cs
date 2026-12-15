@@ -13,4 +13,5 @@ public static class ErrorCodes
     public const string TransactionNotFound = "TRANSACTION_NOT_FOUND";
     public const string TransactionInvalidAmount = "TRANSACTION_INVALID_AMOUNT";
     public const string TransactionCategoryInvalid = "TRANSACTION_CATEGORY_INVALID";
+    public const string InvalidDateRange = "INVALID_DATE_RANGE";
 }
