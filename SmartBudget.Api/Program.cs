@@ -43,6 +43,10 @@ builder.Services.AddScoped<IBudgetAnalyticsService, BudgetAnalyticsService>();
 
 var app = builder.Build();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+    
+
 var supportedCultures = new[] {"en", "pl", "ru"};
     app.UseRequestLocalization(options => options
     .SetDefaultCulture("en")

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartBudget</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="logo">SmartBudget</span>
+      <div class="controls">
+        <select id="langSelect" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="pl">PL</option>
+          <option value="ru">RU</option>
+        </select>
+        <button id="themeBtn" type="button" class="btn-ghost">Theme</button>
+        <button id="logoutBtn" type="button" class="btn-ghost hidden" data-i18n="logout">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Экран входа / регистрации -->
+    <section id="authSection" class="card auth-card">
+      <div class="tabs">
+        <button type="button" id="tabLogin" class="tab active" data-i18n="login">Login</button>
+        <button type="button" id="tabRegister" class="tab" data-i18n="register">Register</button>
+      </div>
+      <form id="authForm" class="stack">
+        <label>
+          <span data-i18n="email">Email</span>
+          <input type="email" id="authEmail" required placeholder="user@example.com">
+        </label>
+        <label>
+          <span data-i18n="password">Password</span>
+          <input type="password" id="authPassword" required minlength="6">
+        </label>
+        <p id="authError" class="error-text hidden"></p>
+        <button type="submit" id="authSubmitBtn" class="btn-primary" data-i18n="login">Login</button>
+      </form>
+    </section>
+
+    <!-- Основной дашборд -->
+    <section id="appSection" class="hidden">
+      <!-- Фильтр месяца и валюты -->
+      <div class="card filter-bar">
+        <input type="month" id="monthPicker">
+        <select id="reportCurrency">
+              <option value="1" selected>USD</option>
+              <option value="2">EUR</option>
+              <option value="3">PLN</option>
+              <option value="4">BYN</option>
+        </select>
+        <span id="rateInfo" class="muted"></span>
+      </div>
+
+      <!-- Сводка цифр -->
+      <div class="stats-grid">
+        <div class="card stat-box">
+          <span class="muted" data-i18n="income">Income</span>
+          <strong id="totalIncome" class="num-positive">0.00</strong>
+        </div>
+        <div class="card stat-box">
+          <span class="muted" data-i18n="expense">Expense</span>
+          <strong id="totalExpense" class="num-negative">0.00</strong>
+        </div>
+        <div class="card stat-box">
+          <span class="muted" data-i18n="balance">Balance</span>
+          <strong id="netBalance">0.00</strong>
+        </div>
+      </div>
+
+      <!-- График и формы -->
+      <div class="main-grid">
+        <div class="card">
+          <h2 data-i18n="expenseBreakdown">Expense Breakdown</h2>
+          <div class="chart-wrap">
+            <canvas id="expenseChart"></canvas>
+          </div>
+          <p id="emptyChartMsg" class="muted center hidden" data-i18n="noData">No transactions for this period</p>
+        </div>
+
+        <div class="stack">
+          <!-- Добавить транзакцию -->
+          <div class="card">
+            <h2 data-i18n="addTransaction">New Transaction</h2>
+            <form id="txForm" class="stack">
+              <div class="row">
+                <input type="number" id="txAmount" step="0.01" min="0.01" required placeholder="0.00">
+                <select id="txCurrency">
+                  <option value="1" selected>USD</option>
+                  <option value="2">EUR</option>
+                  <option value="3">PLN</option>
+                  <option value="4">BYN</option>
+                </select>
+              </div>
+              <select id="txCategory" required></select>
+              <input type="date" id="txDate" required>
+              <input type="text" id="txDesc" data-i18n-placeholder="notePlaceholder" placeholder="Description (optional)">
+              <p id="txError" class="error-text hidden"></p>
+              <button type="submit" class="btn-primary" data-i18n="save">Save</button>
+            </form>
+          </div>
+
+          <!-- Добавить категорию -->
+          <div class="card">
+            <h2 data-i18n="newCategory">New Category</h2>
+            <form id="catForm" class="row">
+              <input type="text" id="catName" required data-i18n-placeholder="catPlaceholder" placeholder="Name">
+              <select id="catType">
+                <option value="2" data-i18n="expense">Expense</option>
+                <option value="1" data-i18n="income">Income</option>
+              </select>
+              <input type="color" id="catColor" value="#3b82f6" title="Color">
+              <button type="submit" class="btn-primary">+</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Список операций -->
+      <div class="card">
+        <h2 data-i18n="transactions">Transactions</h2>
+        <ul id="txList" class="tx-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

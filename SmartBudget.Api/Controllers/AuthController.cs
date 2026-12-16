@@ -63,10 +63,6 @@ public class AuthController : ControllerBase
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        // Seed default categories for new user
-        _context.Categories.AddRange(new Category{UserId = user.Id, Name = "Salary", Type = TransactionType.Income, Color = "#008000"}, new Category {UserId = user.Id, Name = "Food", Type = TransactionType.Expence, Color = "#FF7F50"}, new Category {UserId = user.Id, Name = "Transport", Type = TransactionType.Expence, Color = "#2F4F4F"});
-        await _context.SaveChangesAsync();
-
         var token = GenerateJwtToken(user);
 
         _logger.LogInformation("User {UserId} ({Email}) registered successfully, Token issued: ***", user.Id, user.Email);
