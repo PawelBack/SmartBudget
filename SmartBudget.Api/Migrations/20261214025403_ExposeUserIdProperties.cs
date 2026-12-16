@@ -7,6 +7,7 @@ namespace SmartBudget.Api.Migrations
     /// <inheritdoc />
     public partial class ExposeUserIdProperties : Migration
     {
+        // Changes UserId column types and adds UserId1 shadow property
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {

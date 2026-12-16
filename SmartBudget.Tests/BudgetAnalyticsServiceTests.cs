@@ -8,6 +8,7 @@ using SmartBudget.Api.Services;
 
 namespace SmartBudget.Tests;
 
+// Unit tests for BudgetAnalyticsService using in-memory database
 public class BudgetAnalyticsServiceTests
 {
     private AppDbContext CreateInMemoryContext()
@@ -18,6 +19,7 @@ public class BudgetAnalyticsServiceTests
             return new AppDbContext(options);
     }
 
+    // Fake currency provider that returns fixed test rates
     private class FakeCurrency : ICurrencyRateProvider
     {
         public Task<CurrencyRatesSnapshot> GetRatesAsync()

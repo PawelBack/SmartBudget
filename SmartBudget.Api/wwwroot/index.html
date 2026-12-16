@@ -24,9 +24,9 @@
   </header>
 
   <main class="container">
-    <!-- Экран входа / регистрации -->
+    <!-- Login / register screen -->
     <section id="authSection" class="card auth-card">
-      <div class="tabs">
+      <div class="tabs" id="authTabs">
         <button type="button" id="tabLogin" class="tab active" data-i18n="login">Login</button>
         <button type="button" id="tabRegister" class="tab" data-i18n="register">Register</button>
       </div>
@@ -42,11 +42,22 @@
         <p id="authError" class="error-text hidden"></p>
         <button type="submit" id="authSubmitBtn" class="btn-primary" data-i18n="login">Login</button>
       </form>
+      <!-- 6-digit verification code form -->
+      <form id="verifyForm" class="stack hidden" autocomplete="off">
+        <p id="verifyHint" class="muted"></p>
+        <label>
+          <span data-i18n="verifyCodeLabel">6-digit code</span>
+          <input type="text" id="verifyCodeInput" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="123456">
+        </label>
+        <p id="verifyError" class="error-text hidden"></p>
+        <button type="submit" class="btn-primary" data-i18n="verifyBtn">Confirm</button>
+        <button type="button" id="verifyBackBtn" class="btn-ghost" data-i18n="back">Back</button>
+      </form>
     </section>
 
-    <!-- Основной дашборд -->
+    <!-- Main dashboard -->
     <section id="appSection" class="hidden">
-      <!-- Фильтр месяца и валюты -->
+        <!-- Month and currency filter -->
       <div class="card filter-bar">
         <input type="month" id="monthPicker">
         <select id="reportCurrency">
@@ -58,7 +69,7 @@
         <span id="rateInfo" class="muted"></span>
       </div>
 
-      <!-- Сводка цифр -->
+      <!-- Stats summary -->
       <div class="stats-grid">
         <div class="card stat-box">
           <span class="muted" data-i18n="income">Income</span>
@@ -74,7 +85,7 @@
         </div>
       </div>
 
-      <!-- График и формы -->
+      <!-- Chart and forms -->
       <div class="main-grid">
         <div class="card">
           <h2 data-i18n="expenseBreakdown">Expense Breakdown</h2>
@@ -85,7 +96,7 @@
         </div>
 
         <div class="stack">
-          <!-- Добавить транзакцию -->
+            <!-- Add transaction -->
           <div class="card">
             <h2 data-i18n="addTransaction">New Transaction</h2>
             <form id="txForm" class="stack">
@@ -106,7 +117,7 @@
             </form>
           </div>
 
-          <!-- Добавить категорию -->
+            <!-- Add category -->
           <div class="card">
             <h2 data-i18n="newCategory">New Category</h2>
             <form id="catForm" class="row">
@@ -122,7 +133,7 @@
         </div>
       </div>
 
-      <!-- Список операций -->
+      <!-- Transactions list -->
       <div class="card">
         <h2 data-i18n="transactions">Transactions</h2>
         <ul id="txList" class="tx-list"></ul>

@@ -9,6 +9,7 @@ namespace SmartBudget.Api.Migrations
     /// <inheritdoc />
     public partial class InicialCreate : Migration
     {
+        // Initial database creation: Categories and Transactions tables
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {

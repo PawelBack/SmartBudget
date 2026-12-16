@@ -1,5 +1,6 @@
 const CURRENCY_NAMES = { 1: "USD", 2: "EUR", 3: "PLN", 4: "BYN" };
 
+// UI text translations for EN, PL, RU
 const I18N = {
   en: {
     login: "Login", register: "Register", logout: "Logout", email: "Email",
@@ -7,7 +8,11 @@ const I18N = {
     expenseBreakdown: "Expense Breakdown", noData: "No transactions for this period",
     addTransaction: "New Transaction", save: "Save", newCategory: "New Category",
     transactions: "Transactions", notePlaceholder: "Description (optional)",
-    catPlaceholder: "Category name", ratesDate: "Rates", OTHER_CATEGORIES: "Other",
+    catPlaceholder: "Category name", ratesDate: "Rates", verifyCodeLabel: "6-digit code", 
+    verifyBtn: "Confirm", back: "Back", verifyHintPrefix: "Code sent to",
+    AUTH_EMAIL_NOT_CONFIRMED: "Email is not confirmed",
+    AUTH_INVALID_VERIFICATION_CODE: "Invalid or expired verification code", codeSentTo: "Code sent to (check Spam folder if not found)",
+    OTHER_CATEGORIES: "Other",
     AUTH_EMAIL_IN_USE: "Email is already registered",
     AUTH_INVALID_CREDENTIALS: "Invalid email or password",
     TRANSACTION_INVALID_AMOUNT: "Amount must be greater than zero",
@@ -27,7 +32,11 @@ const I18N = {
     expenseBreakdown: "Struktura wydatków", noData: "Brak transakcji w tym okresie",
     addTransaction: "Nowa transakcja", save: "Zapisz", newCategory: "Nowa kategoria",
     transactions: "Transakcje", notePlaceholder: "Opis (opcjonalnie)",
-    catPlaceholder: "Nazwa kategorii", ratesDate: "Kursy z", OTHER_CATEGORIES: "Inne",
+    catPlaceholder: "Nazwa kategorii", ratesDate: "Kursy z", verifyCodeLabel: "6-cyfrowy kod", 
+    verifyBtn: "Potwierdź", back: "Wstecz", verifyHintPrefix: "Kod wysłano na",
+    AUTH_EMAIL_NOT_CONFIRMED: "E-mail nie został potwierdzony",
+    AUTH_INVALID_VERIFICATION_CODE: "Nieprawidłowy lub wygasły kod", codeSentTo: "Kod wysłany na (sprawdź folder Spam, jeśli go nie ma)",
+    OTHER_CATEGORIES: "Inne",
     AUTH_EMAIL_IN_USE: "Ten e-mail jest już zajęty",
     AUTH_INVALID_CREDENTIALS: "Nieprawidłowy e-mail lub hasło",
     TRANSACTION_INVALID_AMOUNT: "Kwota musi być większa od zera",
@@ -47,7 +56,11 @@ const I18N = {
     expenseBreakdown: "Структура расходов", noData: "Нет операций за этот период",
     addTransaction: "Новая операция", save: "Сохранить", newCategory: "Новая категория",
     transactions: "Операции", notePlaceholder: "Комментарий (необязательно)",
-    catPlaceholder: "Название категории", ratesDate: "Курсы на", OTHER_CATEGORIES: "Остальное",
+    catPlaceholder: "Название категории", ratesDate: "Курсы на", verifyCodeLabel: "6-значный код", 
+    verifyBtn: "Подтвердить", back: "Назад", verifyHintPrefix: "Код отправлен на",
+    AUTH_EMAIL_NOT_CONFIRMED: "Почта не подтверждена",
+    AUTH_INVALID_VERIFICATION_CODE: "Неверный или просроченный код", codeSentTo: "Код отправлен на (проверьте папку «Спам», если письма нет)",
+    OTHER_CATEGORIES: "Остальное",
     AUTH_EMAIL_IN_USE: "Эта почта уже занята",
     AUTH_INVALID_CREDENTIALS: "Неверная почта или пароль",
     TRANSACTION_INVALID_AMOUNT: "Сумма должна быть больше нуля",
@@ -65,14 +78,17 @@ const I18N = {
 
 let token = localStorage.getItem("sb_token") || "";
 let authMode = "login";
+let pendingVerificationEmail = "";
 let categories = [];
 
+// Detect browser language, fall back to English
 const detectedLang = (navigator.language || "en").slice(0, 2).toLowerCase();
 let currentLang = localStorage.getItem("sb_lang") || (I18N[detectedLang] ? detectedLang : "en");
 let currentTheme = localStorage.getItem("sb_theme") || "dark";
 
 const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
 
+// Apply dark/light theme to page and save preference
 function applyTheme(theme) {
   currentTheme = theme;
   document.documentElement.setAttribute("data-theme", theme);
@@ -92,6 +108,7 @@ function applyLang(lang) {
   document.getElementById("authSubmitBtn").textContent = t(authMode);
 }
 
+// API fetch wrapper: adds auth token, handles 401 logout, translates error codes
 async function apiFetch(url, options = {}) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -105,8 +122,12 @@ async function apiFetch(url, options = {}) {
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const msg = data && data.code ? t(data.code) : (data && data.message) || "Error";
-    throw new Error(msg);
+    const code = data && (data.code || data.Code);
+    const msg = code ? t(code) : (data && (data.message || data.Message)) || "Error";
+    const err = new Error(msg);
+    err.code = code;
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -117,6 +138,25 @@ function setAuthMode(mode) {
   document.getElementById("tabRegister").classList.toggle("active", mode === "register");
   document.getElementById("authSubmitBtn").textContent = t(mode);
   document.getElementById("authError").classList.add("hidden");
+}
+
+function showVerifyScreen(email) {
+  pendingVerificationEmail = (email || "").trim();
+  document.getElementById("authTabs").classList.add("hidden");
+  document.getElementById("authForm").classList.add("hidden");
+  document.getElementById("authError").classList.add("hidden");
+  document.getElementById("verifyError").classList.add("hidden");
+  document.getElementById("verifyCodeInput").value = "";
+  document.getElementById("verifyHint").textContent = `${t("verifyHintPrefix")}: ${pendingVerificationEmail}`;
+  document.getElementById("verifyForm").classList.remove("hidden");
+}
+
+function showAuthScreen() {
+  pendingVerificationEmail = "";
+  document.getElementById("verifyForm").classList.add("hidden");
+  document.getElementById("verifyError").classList.add("hidden");
+  document.getElementById("authTabs").classList.remove("hidden");
+  document.getElementById("authForm").classList.remove("hidden");
 }
 
 function logout() {
@@ -301,10 +341,23 @@ document.addEventListener("DOMContentLoaded", () => {
         method: "POST",
         body: JSON.stringify({ email, password })
       });
-      token = data.token;
+      
+      if (data && data.requiresVerification) 
+        {
+          showVerifyScreen(data.email || email);
+          return;
+        }
+
+      token = data.token || data.Token;
       localStorage.setItem("sb_token", token);
       await initDashboard();
     } catch (err) {
+      if (err.code === "AUTH_EMAIL_NOT_CONFIRMED") 
+        {
+          showVerifyScreen(email);
+          return;
+        }
+
       errEl.textContent = err.message;
       errEl.classList.remove("hidden");
     }
@@ -358,5 +411,26 @@ document.addEventListener("DOMContentLoaded", () => {
     await refreshData();
   });
 
+  document.getElementById("verifyBackBtn").addEventListener("click", showAuthScreen);
+
+document.getElementById("verifyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById("verifyError");
+  errEl.classList.add("hidden");
+  try {
+    const code = document.getElementById("verifyCodeInput").value.trim();
+    const data = await apiFetch("/api/Auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ email: pendingVerificationEmail, code })
+    });
+    token = data.token || data.Token;
+    localStorage.setItem("sb_token", token);
+    showAuthScreen();
+    await initDashboard();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+  }
+});
   if (token) initDashboard();
 });

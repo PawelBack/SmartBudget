@@ -9,6 +9,7 @@ namespace SmartBudget.Api.Migrations
     /// <inheritdoc />
     public partial class AddUsersTable : Migration
     {
+        // Adds Users table with unique Email index
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {

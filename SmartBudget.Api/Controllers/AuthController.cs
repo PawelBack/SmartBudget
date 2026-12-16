@@ -12,6 +12,8 @@ using System.Drawing;
 using Microsoft.AspNetCore.Diagnostics;
 using SmartBudget.Api.Constants;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using SmartBudget.Api.Services;
+using System.Security;
 
 namespace SmartBudget.Api.Controllers;
 
@@ -22,11 +24,13 @@ public class AuthController : ControllerBase
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AuthController> _logger;
-    public AuthController(AppDbContext context, IConfiguration configuration, ILogger<AuthController> logger)
+    private readonly IEmailSender _emailSender;
+    public AuthController(AppDbContext context, IConfiguration configuration, ILogger<AuthController> logger, IEmailSender emailSender)
     {
         _context = context;
         _configuration = configuration;
         _logger = logger;
+        _emailSender = emailSender;
     }
 
     private string GenerateJwtToken(User user)
@@ -45,29 +49,53 @@ public class AuthController : ControllerBase
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
+    
+
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
     {
         // Normalize email and check if it already exists
         var email = request.Email.Trim().ToLower();
-        if(await _context.Users.AnyAsync(u => u.Email == email))
-        {
-            _logger.LogWarning("Registration failed: email {Email} is already in use", email);
-            return BadRequest(new ApiErrorResponce{Code = ErrorCodes.AuthEmailInUse, Message = "Email already in use" });
+        
+        var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        var code = Random.Shared.Next(100000, 999999).ToString();
 
+        if (existingUser != null)
+            {
+             if (existingUser.IsEmailConfirmed)
+                {
+                    return BadRequest(new ApiErrorResponce { Code = ErrorCodes.AuthEmailInUse, Message = "Email already in use" });
+                }
+
+        existingUser.PasswordHash = new PasswordHasher<User>().HashPassword(existingUser, request.Password);
+        existingUser.VerificationCode = code;
+        existingUser.VerificationCodeExpiresAt = DateTime.UtcNow.AddMinutes(15);
+        await _context.SaveChangesAsync();
+
+        await _emailSender.SendVerificationCodeAsync(existingUser.Email, code);
+        return Ok(new { requiresVerification = true, email = existingUser.Email });
         }
 
         // Hash password and create user
-        var user = new User {Email = email};
+        var user = new User
+        {
+            Email = email,
+            IsEmailConfirmed = false,
+            VerificationCode = code,
+            VerificationCodeExpiresAt = DateTime.UtcNow.AddMinutes(15)
+        };
         user.PasswordHash = new PasswordHasher<User>().HashPassword(user, request.Password);
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
+        await _emailSender.SendVerificationCodeAsync(user.Email, code);
 
-        var token = GenerateJwtToken(user);
+        _logger.LogInformation("Verification code sent to {Email}", user.Email);
 
-        _logger.LogInformation("User {UserId} ({Email}) registered successfully, Token issued: ***", user.Id, user.Email);
-
-        return Ok(new AuthResponse {UserId = user.Id, Email = user.Email, Token = token});
+        return Ok(new
+            {
+                requiresVerification = true,
+                email = user.Email
+            });
     }
 
     [HttpPost("login")]
@@ -89,10 +117,50 @@ public class AuthController : ControllerBase
             return Unauthorized(new ApiErrorResponce{Code = ErrorCodes.AuthInvalidCredentials, Message = "Invalid email or password"});
         }
 
+       if (!user.IsEmailConfirmed)
+        {
+            var newCode = Random.Shared.Next(100000, 999999).ToString();
+            user.VerificationCode = newCode;
+            user.VerificationCodeExpiresAt = DateTime.UtcNow.AddMinutes(15);
+            await _context.SaveChangesAsync();
+
+            await _emailSender.SendVerificationCodeAsync(user.Email, newCode);
+
+            return StatusCode(403, new ApiErrorResponce
+            {
+                Code = ErrorCodes.EmailNotConfirmed,
+                Message = "Please verify your email first"
+            });
+        }
+
+
         var token = GenerateJwtToken(user);
 
         _logger.LogInformation("User {UserId} ({Email}) logged in successfully. Token issued: ***", user.Id, user.Email);
 
         return Ok(new AuthResponse {UserId = user.Id, Email = user.Email, Token = token});
+    }
+
+    [HttpPost("verify-email")]
+    public async Task<ActionResult<AuthResponse>> VerifyEmail(VerifyEmailRequest request)
+    {
+        var email = request.Email.Trim().ToLower();
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+        if (user == null || string.IsNullOrWhiteSpace(user.VerificationCode) || user.VerificationCode != request.Code.Trim() ||
+        user.VerificationCodeExpiresAt == null || user.VerificationCodeExpiresAt <= DateTime.UtcNow)
+        {
+            return BadRequest(new ApiErrorResponce{Code = ErrorCodes.InvalidVerificationCode, Message = "Invalid or expired verification code"});
+        }
+    
+        user.IsEmailConfirmed = true;
+        user.VerificationCode = null;
+        user.VerificationCodeExpiresAt = null;
+
+        await _context.SaveChangesAsync();
+
+        var token = GenerateJwtToken(user);
+        return Ok(new AuthResponse {UserId = user.Id, Email = user.Email, Token = token});
+
     }
 }

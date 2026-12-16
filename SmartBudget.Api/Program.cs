@@ -41,6 +41,9 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<ICurrencyRateProvider, ExchangeRateProvider>();
 builder.Services.AddScoped<IBudgetAnalyticsService, BudgetAnalyticsService>();
 
+builder.Services.AddScoped<IEmailSender, EmailSenderService>();
+
+
 var app = builder.Build();
 
 app.UseDefaultFiles();

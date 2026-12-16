@@ -7,6 +7,7 @@ namespace SmartBudget.Api.Migrations
     /// <inheritdoc />
     public partial class AddUserIsolation : Migration
     {
+        // Adds UserId to Transactions and Categories, plus Color and IsArchived to Categories
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {

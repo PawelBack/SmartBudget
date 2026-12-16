@@ -7,6 +7,7 @@ namespace SmartBudget.Api.Migrations
     /// <inheritdoc />
     public partial class FixUserIdColumnType : Migration
     {
+        // Fixes UserId column type back to integer, removes UserId1
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
