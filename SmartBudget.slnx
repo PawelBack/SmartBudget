@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SmartBudget.Api/SmartBudget.Api.csproj" />
+  <Project Path="SmartBudget.Tests/SmartBudget.Tests.csproj" />
+</Solution>
