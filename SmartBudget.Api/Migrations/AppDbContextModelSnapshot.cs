@@ -10,7 +10,6 @@ using SmartBudget.Api.Data;
 
 namespace SmartBudget.Api.Migrations
 {
-    // EF Core model snapshot: current database schema state
     [DbContext(typeof(AppDbContext))]
     partial class AppDbContextModelSnapshot : ModelSnapshot
     {
