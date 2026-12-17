@@ -13,6 +13,10 @@ SmartBudget.Api is a multi-currency finance tracker. You can register, login, an
 - Monthly analytics report with category breakdown
 - Global error handling and masked request logging
 
+## Live Demo
+- **App:** https://smartbudget-nyqz.onrender.com
+- *(Note: Hosted on Render Free Tier — the first request after 15 minutes of inactivity may take up to 50 seconds to wake up the container).*
+
 ## How to run
 
 1. Install .NET SDK
